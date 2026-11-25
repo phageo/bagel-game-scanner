@@ -49,7 +49,7 @@ import os
 import re
 import sys
 import zipfile
-from typing import Dict, Iterable, List, Optional, Tuple
+from typing import Dict, Iterable, List, NamedTuple, Optional, Tuple
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -313,6 +313,27 @@ def manual_places(files: Dict[str, bytes], names: Dict[str, List[str]],
                     if (code, file_name, line) not in places:
                         places.append((code, file_name, line))
     return places
+
+
+class GameNames(NamedTuple):
+    """The result of :func:`game_name_check` - counts, codes, file names and lines only, never a name."""
+    searched: int                        # names searched as refusing names (manual titles left out)
+    samples: int                         # sample codes with a name
+    titles: int                          # one-word manual-review titles
+    hits: List[Tuple[str, str]]          # (code, file) - each refuses
+    places: List[Tuple[str, str, int]]   # (code, file, line) - to look at by hand, no refusal
+
+
+def game_name_check(files: Dict[str, bytes], mapping: str) -> GameNames:
+    """The one game-name check of the packager and of ``tools/release_check.py`` (backlog "From the 1.0.0
+    release", 2026-11-25): every name of the mapping file refuses, except the one-word titles of its
+    ``MANUAL_LINE``, which are listed with file:line for a look by hand (phageo, 2026-11-18)."""
+    names = real_names(mapping)
+    manual = manual_titles(mapping)
+    return GameNames(
+        searched=sum(len(v) for v in names.values()) - sum(n in manual for v in names.values() for n in v),
+        samples=len(names), titles=len(manual),
+        hits=name_hits(files, names, manual), places=manual_places(files, names, manual))
 
 
 def name_hits(files: Dict[str, bytes], names: Dict[str, List[str]],
@@ -601,19 +622,15 @@ def build(inputs: str, mapping: str, out_dir: str, say=print) -> str:
     if any(same.values()):
         raise PackageError("files from tests / engine_archives: " + ", ".join(sorted(
             n for names in same.values() for n in names)))
-    names = real_names(mapping)
-    manual = manual_titles(mapping)
     own = {n: d for n, d in files.items() if not n.startswith("python/")}
-    hits = name_hits(own, names, manual)
+    game = game_name_check(own, mapping)
     say("real game names searched: %d names of %d samples; found: %d" % (
-        sum(len(v) for v in names.values()) - sum(n in manual for v in names.values() for n in v), len(names),
-        len(hits)))
-    if hits:
+        game.searched, game.samples, len(game.hits)))
+    if game.hits:
         raise PackageError("a real game name stands in the package: " + ", ".join(
-            "%s in %s" % hit for hit in hits))
-    places = manual_places(own, names, manual)
+            "%s in %s" % hit for hit in game.hits))
     say("one-word manual-review titles (look by hand, not refused): %d title(s), %d place(s)%s" % (
-        len(manual), len(places), "".join("\n  %s %s:%d" % place for place in places)))
+        game.titles, len(game.places), "".join("\n  %s %s:%d" % place for place in game.places)))
     private = private_hits({n: d for n, d in files.items() if not n.startswith("python/")})
     say("Windows user name of this PC (and its profile path) searched: found in %d file(s)" % len(private))
     if private:
