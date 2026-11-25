@@ -122,6 +122,8 @@ selection rules, and no malicious game-looking installer was found.
 
 Counting all 9 malicious samples: 9 at least REVIEW, 6 SUSPICIOUS or above, 2 DANGEROUS.
 
+Correction (November 2026): a later review found that the 8 independent malicious samples in round 5 come from about 5 families, two of which also appear in the development set. Two of the 5 SUSPICIOUS-or-worse results rested only on a rule that misread the native add-on files (.bare) of published npm packages as disguised programs. That is a false positive and will be fixed in 1.0.1. Counted by evidence, round 5 reached SUSPICIOUS or worse on 3 of 8, and the development set on 38 of 51 (not 39). DANGEROUS counts are unchanged.
+
 ### Known limits of 1.0
 
 - **The test set is small:** 13 clean games and 8 malicious samples. One sample more or less
@@ -287,6 +289,8 @@ dosyası bulunamadı.
 | TEHLİKELİ denen zararlı örnek | en az 1/3 | 8 örnekten 2 (%25) | hayır, bir eksik |
 
 9 zararlı örneğin hepsi sayıldığında: 9'u en az İNCELEYİN, 6'sı ŞÜPHELİ ya da üstü, 2'si TEHLİKELİ.
+
+Düzeltme (Kasım 2026): sonradan yapılan incelemede 5. turdaki 8 bağımsız kötücül örneğin yaklaşık 5 aileden geldiği, bunlardan ikisinin geliştirme setinde de bulunduğu görüldü. 5 ŞÜPHELİ-ve-üstü sonucun ikisi yalnızca, npm'de yayımlanmış paketlerin yerel eklenti dosyalarını (.bare) gizlenmiş program sanan bir kurala dayanıyordu. Bu bir yanlış pozitiftir ve 1.0.1'de düzeltilecektir. Kanıta göre sayıldığında 5. tur 8 örneğin 3'ünde, geliştirme seti 51'in 38'inde (39 değil) ŞÜPHELİ-ve-üstü sonuca ulaştı. TEHLİKELİ sayıları değişmedi.
 
 ### 1.0'ın bilinen sınırları
 
