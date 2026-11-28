@@ -3,7 +3,7 @@
 <!-- user-section-start -->
 ## For users (English)
 
-Bagel 1.0 reads a game folder or file (Ren'Py, RPG Maker, Unity, Electron / NW.js apps, Windows
+Bagel 1.0.1 reads a game folder or file (Ren'Py, RPG Maker, Unity, Electron / NW.js apps, Windows
 programs, scripts, archives, installers) and tells you how dangerous it looks. It is **static**: it
 only reads files and **never runs the game or anything in it**. It is a second opinion next to
 Windows Security, not a replacement for it. See the test results and the limits below.
@@ -12,13 +12,13 @@ Windows Security, not a replacement for it. See the test results and the limits 
 
 Two ways; both are the same program.
 
-- **Installer (`Bagel-1.0.0-setup.exe`):** double-click it. Choose **only for me** (no
+- **Installer (`Bagel-1.0.1-setup.exe`):** double-click it. Choose **only for me** (no
   administrator rights; `%LOCALAPPDATA%\Programs\Bagel`) or **for all users** (administrator;
   `C:\Program Files\Bagel`); the next page lets you pick another folder. It adds **Bagel** to
   the Start menu and to the right-click menu. Uninstall in Windows Settings -> Apps: it removes
   its program files and both entries, and asks whether to delete your settings, scan memory and
   quarantine too (default: keep). Other files in a folder you chose stay.
-- **Portable zip (`Bagel-1.0.0.zip`):** unzip it anywhere (for example `Documents`) and
+- **Portable zip (`Bagel-1.0.1.zip`):** unzip it anywhere (for example `Documents`) and
   double-click `Bagel.exe`. Nothing is installed and no Python is needed: it uses the Python in
   the package's own `python` folder only.
 
@@ -124,6 +124,8 @@ Counting all 9 malicious samples: 9 at least REVIEW, 6 SUSPICIOUS or above, 2 DA
 
 Correction (November 2026): a later review found that the 8 independent malicious samples in round 5 come from about 5 families, two of which also appear in the development set. Two of the 5 SUSPICIOUS-or-worse results rested only on a rule that misread the native add-on files (.bare) of published npm packages as disguised programs. That is a false positive and will be fixed in 1.0.1. Counted by evidence, round 5 reached SUSPICIOUS or worse on 3 of 8, and the development set on 38 of 51 (not 39). DANGEROUS counts are unchanged.
 
+Fixed in 1.0.1 (2026-11-28): the native add-on files (.bare) of published npm packages are no longer reported as disguised programs (the NAME-002 false positive above); PowerShell encoded commands that are put together inside JavaScript are now read (SH-OBF-001); Bagel's list of published npm package files grew from 755 to 856 packages. Development set now 51 / 38 / 21 (malicious samples at least REVIEW / SUSPICIOUS or above / DANGEROUS; it was 51 / 39 / 21: one malicious sample had reached SUSPICIOUS through the false positive fixed above and is now REVIEW, as the correction note above already counted it). No new evaluation was run for 1.0.1.
+
 ### Known limits of 1.0
 
 - **The test set is small:** 13 clean games and 8 malicious samples. One sample more or less
@@ -160,7 +162,7 @@ licences, listed in `THIRD-PARTY-NOTICES.txt`.
 
 ## Kullanıcılar için (Türkçe)
 
-Bagel 1.0 bir oyun klasörünü veya dosyasını (Ren'Py, RPG Maker, Unity, Electron / NW.js
+Bagel 1.0.1 bir oyun klasörünü veya dosyasını (Ren'Py, RPG Maker, Unity, Electron / NW.js
 uygulamaları, Windows programları, betikler, arşivler, kurulum dosyaları) okur ve ne kadar
 tehlikeli göründüğünü söyler. **Statiktir**: dosyaları yalnızca okur, **oyunu ya da içindeki hiçbir
 şeyi asla çalıştırmaz**. Windows Güvenliği'nin yanında ikinci bir görüştür, onun yerine geçmez.
@@ -170,14 +172,14 @@ Aşağıdaki test sonuçlarına ve sınırlara bakın.
 
 İki yol vardır; ikisi de aynı programdır.
 
-- **Kurulum dosyası (`Bagel-1.0.0-setup.exe`):** çift tıklayın. **Yalnızca benim için**
+- **Kurulum dosyası (`Bagel-1.0.1-setup.exe`):** çift tıklayın. **Yalnızca benim için**
   (yönetici izni gerekmez; `%LOCALAPPDATA%\Programs\Bagel`) ya da **tüm kullanıcılar için**
   (yönetici izni gerekir; `C:\Program Files\Bagel`) seçin; sonraki sayfada başka bir klasör
   seçebilirsiniz. Başlat menüsüne ve sağ tık menüsüne **Bagel**'ı ekler. Windows Ayarlar ->
   Uygulamalar'dan kaldırın: program dosyalarını ve iki girişi kaldırır; ayarlarınızın, tarama
   hafızasının ve karantinanın da silinip silinmeyeceğini sorar (varsayılan: saklanır).
   Seçtiğiniz bir klasördeki başka dosyalar yerinde kalır.
-- **Taşınabilir zip (`Bagel-1.0.0.zip`):** istediğiniz yere açın (örneğin `Belgeler`) ve
+- **Taşınabilir zip (`Bagel-1.0.1.zip`):** istediğiniz yere açın (örneğin `Belgeler`) ve
   `Bagel.exe`'ye çift tıklayın. Hiçbir şey kurulmaz, Python gerekmez: yalnızca paketin kendi
   `python` klasöründeki Python'u kullanır.
 
@@ -291,6 +293,8 @@ dosyası bulunamadı.
 9 zararlı örneğin hepsi sayıldığında: 9'u en az İNCELEYİN, 6'sı ŞÜPHELİ ya da üstü, 2'si TEHLİKELİ.
 
 Düzeltme (Kasım 2026): sonradan yapılan incelemede 5. turdaki 8 bağımsız kötücül örneğin yaklaşık 5 aileden geldiği, bunlardan ikisinin geliştirme setinde de bulunduğu görüldü. 5 ŞÜPHELİ-ve-üstü sonucun ikisi yalnızca, npm'de yayımlanmış paketlerin yerel eklenti dosyalarını (.bare) gizlenmiş program sanan bir kurala dayanıyordu. Bu bir yanlış pozitiftir ve 1.0.1'de düzeltilecektir. Kanıta göre sayıldığında 5. tur 8 örneğin 3'ünde, geliştirme seti 51'in 38'inde (39 değil) ŞÜPHELİ-ve-üstü sonuca ulaştı. TEHLİKELİ sayıları değişmedi.
+
+1.0.1'de düzeltildi (2026-11-28): npm'de yayımlanmış paketlerin yerel eklenti dosyaları (.bare) artık gizlenmiş program olarak bildirilmiyor (yukarıdaki NAME-002 yanlış pozitifi); JavaScript içinde bir araya getirilen PowerShell kodlanmış komutları artık okunuyor (SH-OBF-001); Bagel'ın yayımlanmış npm paket dosyaları listesi 755 paketten 856 pakete çıktı. Geliştirme seti artık 51 / 38 / 21 (zararlı örnekler: en az İNCELEYİN / ŞÜPHELİ ya da üstü / TEHLİKELİ; önceden 51 / 39 / 21 idi: zararlı örneklerden biri ŞÜPHELİ'ye yukarıda düzeltilen yanlış pozitif yüzünden çıkmıştı ve artık İNCELEYİN; yukarıdaki düzeltme notu onu zaten böyle saymıştı). 1.0.1 için yeni bir değerlendirme yapılmadı.
 
 ### 1.0'ın bilinen sınırları
 
