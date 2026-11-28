@@ -20,6 +20,18 @@ _PE_EXTENSIONS = frozenset({
     ".sfx",     # self-extractor modules (7-Zip, WinRAR)
     ".tmp",     # installers unpack their helper programs as .tmp
 })
+# (1.0.1, phageo 2026-11-28) ".bare" - the native add-on of the Bare runtime (bare-fs, bare-os, bare-url ... ship their
+# Windows builds under it, as Node.js add-ons ship ".node") - is a program ending like ".node": no NAME-002, the file is
+# read as a native library like any other; a published package's add-on is verified by the npm table
+# (tools/build_npm_hashes.py KEPT). Round-5 Electron diagnosis, section 9: NAME-002 x6 stood on such files alone.
+# Off: as in 1.0.0 (a program under ".bare" is a disguised one).
+BARE_ADDON_ENDING = True
+_BARE_ENDING = ".bare"
+
+
+def _program_ending(ext: str) -> bool:
+    """Is ``ext`` an ending a Windows program or library is shipped under (no ``NAME-002``)?"""
+    return ext in _PE_EXTENSIONS or (BARE_ADDON_ENDING and ext == _BARE_ENDING)
 # Endings a known toolchain gives its Windows *libraries* (phageo, 2026-11-02, origin-tag session; round-4
 # diagnosis: lime.ndll on HO4-02): Haxe's hxcpp, NME, Lime and OpenFL load their native extensions as
 # ``.ndll`` - a Windows library under that ending is what the toolchain ships, no disguise. Only a library
@@ -74,6 +86,15 @@ _INLINE = (
     ("python", frozenset({"python", "python3", "pythonw", "py"}), False,
      re.compile(r"(?s)\s*(\S+)\s+(?:\S+\s+){0,6}?(-c)\s+(\S.*)\Z")),
 )
+# (1.0.1, phageo 2026-11-28) SH-OBF-001 - the same rule, its tier and its B7 check - also on the command lines the
+# data-flow reading rebuilds from a JavaScript file, from the first PowerShell program name in the line on: a script
+# that joins "powershell -enc <Base64>" from pieces hands PowerShell an encoded command as surely as a batch file that
+# writes it out (round-5 Electron diagnosis, section 8: one such command was resolved and no rule read it). Off: as
+# in 1.0.0 (no SH-OBF-001 from a JavaScript file).
+RESOLVED_ENCODED_COMMAND = True
+# (the program's own name: not a folder segment "tools/pwsh/x", not a longer or dotted name - reviewer, 1.0.1)
+_POWERSHELL_PROGRAM = re.compile(r"(?i)(?<![\w.$-])(?:powershell|pwsh)(?:\.exe)?(?=[\"'\s]|\Z)")
+_ENCODED_COMMAND_RULE = "SH-OBF-001"
 REMOTE_ARGUMENT = "CHAIN-REMOTE-ARG"    # downloaded data is an argument of a program that is started
 REMOTE_ARGUMENT_TITLE = "Attack chain: Downloaded data handed to a program"
 REMOTE_ARGUMENT_REASON = (
@@ -364,6 +385,9 @@ class BaseHandler:
                 out += self.tracer_cut(ctx, stopped[0])
         if language == "js" and command_lines:
             out += self.inline_programs(ctx, rules, command_lines)
+        if language == "js" and RESOLVED_ENCODED_COMMAND and result.command_lines:
+            # (only what the data-flow reading rebuilt - not the Windows Script Host starts added above)
+            out += self.encoded_commands(ctx, rules, result.command_lines, out)
         if language in ("python", "renpy", "ruby", "js") and command_lines:
             # the command lines this script starts (os.system("powershell -c ..."), Ruby's
             # system / backticks / %x{} / IO.popen / Open3, JavaScript's child_process exec /
@@ -433,6 +457,40 @@ class BaseHandler:
             out += inner
             if language != "powershell":             # (a PowerShell command line is read by the shell chain already)
                 out += self.remote_code(ctx, code, line, language=language)
+        return out
+
+    def encoded_commands(self, ctx: FileContext, rules: RuleEngine, command_lines,
+                         already: Iterable[Finding] = ()) -> List[Finding]:
+        """(1.0.1, ``RESOLVED_ENCODED_COMMAND``) ``SH-OBF-001`` on the command lines the data-flow reading rebuilt from
+        this JavaScript file: only that rule of ``rules`` (its own level, tier and B7 check - ``rules.current``), only
+        on a line that names PowerShell, read from that name on (another program's ``-e`` before it is no encoded
+        command). The decoded script itself is read already (``dataflow._encoded_powershell``). Bounded: the first 400
+        lines, each distinct command line once, at most ``gamescan.rules._KEEP`` matches per line. A match ``already``
+        reported at the same line (``inline_programs`` reads the text after ``powershell -Command`` with every shell rule)
+        is not reported again; the same match at another line is."""
+        rule = next((r for r in rules.rules_for("shell") if r.id == _ENCODED_COMMAND_RULE), None)
+        if rule is None:
+            return []
+        engine = RuleEngine([rule])
+        out: List[Finding] = []
+        reported = {(f.line, str(f.context.get("match", "")).lower()) for f in already
+                    if f.rule_id == _ENCODED_COMMAND_RULE}
+        seen = set()
+        for line, command in command_lines[:400]:
+            m = _POWERSHELL_PROGRAM.search(command)
+            if m is None or command in seen:
+                continue
+            seen.add(command)
+            for f in engine.scan(command[m.start():], "shell", ctx, self.name, comment_style="powershell",
+                                 numbered=False):
+                key = (line or None, str(f.context.get("match", "")).lower())
+                if key in reported:
+                    continue
+                reported.add(key)
+                f.line = line or None
+                f.evidence += "  [in a command line this script starts]"
+                f.context["resolved"] = True
+                out.append(f)
         return out
 
     def written_texts(self, ctx: FileContext, rules: RuleEngine, text: str) -> List[Finding]:
@@ -1284,7 +1342,7 @@ class BaseHandler:
                 ctx, "NAME-004", "Program hidden among game assets", Category.EVASION,
                 Severity.MEDIUM, "An executable or script sits in a folder that should only "
                 "hold images, audio, saves or data.", ctx.relpath, 0.5))
-        if ctx.is_pe and ctx.ext not in _PE_EXTENSIONS and not _toolchain_library(ctx):
+        if ctx.is_pe and not _program_ending(ctx.ext) and not _toolchain_library(ctx):
             out.append(self.make(
                 ctx, "NAME-002", "Disguised executable", Category.EVASION, Severity.HIGH,
                 "The file contains a Windows program but its extension (%s) says "

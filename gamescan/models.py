@@ -12,7 +12,7 @@ from . import advice
 
 TOOL_NAME = "Bagel"
 # the one place of the version: window, reports, the CLI and tools/build_package.py read it
-TOOL_VERSION = "1.0.0"
+TOOL_VERSION = "1.0.1"
 # the "Protection" window and real-time protection (protection.py, monitor.py): never tested -
 # hidden in 0.9-beta and left out of its package (phageo, 2026-10-24); the code stays, off
 EXPERIMENTAL_PROTECTION = False

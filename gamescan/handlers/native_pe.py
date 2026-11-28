@@ -18,7 +18,7 @@ from ..unpack import asar, media
 from ..rules import RuleEngine
 from .. import (cache, directx_official, electron_official, engine_hashes, inno_official, nsis_official,
                 program_resources, runtimes, unity_players)
-from . import containers, engine_files
+from . import base as _base, containers, engine_files
 from .base import BaseHandler
 
 
@@ -465,13 +465,16 @@ class NativePEHandler(BaseHandler):
         return out + found
 
     def _addon_decrypt(self, ctx: FileContext) -> List[Finding]:
-        """ADDON-DECRYPT-001 (HIGH; phageo, 2026-10-14): a native add-on of an app (``.node``)
+        """ADDON-DECRYPT-001 (HIGH, capped to MEDIUM by its tier since phase B; phageo, 2026-10-14): a native add-on of an app (``.node``)
         whose import table names the Windows function that decrypts what browsers and chat
         programs store for the user - and that is not a verified file (a published package's
         own, by SHA-256; a trusted signature). Counted first: such an add-on was in five of
         eight real Electron samples and in none of four clean ones. No chain is made of it
-        yet; the scanner adds how many scripts of the same package have a network call."""
-        if ctx.ext != ".node" or ctx.pe is None or ctx.baseline.startswith(engine_hashes.VERIFIED):
+        yet; the scanner adds how many scripts of the same package have a network call. (1.0.1: a ``.bare`` add-on
+        of the Bare runtime too, while ``base.BARE_ADDON_ENDING`` is on - it is no disguised program any more, so it is
+        checked as an add-on, as ``.node``; reviewer, 2026-11-28.)"""
+        addon = ctx.ext == ".node" or (_base.BARE_ADDON_ENDING and ctx.ext == _base._BARE_ENDING)
+        if not addon or ctx.pe is None or ctx.baseline.startswith(engine_hashes.VERIFIED):
             return []
         names = sorted(name for imported in ctx.pe.imports.values() for name in imported
                        if name.lower() in _DECRYPT_FUNCTIONS)
